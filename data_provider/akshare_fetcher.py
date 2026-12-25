@@ -68,6 +68,7 @@ TENCENT_REALTIME_ENDPOINT = "qt.gtimg.cn/q"
 _AKSHARE_HISTORY_CALL_TIMEOUT = 30.0
 _AKSHARE_MARKET_STATS_CALL_TIMEOUT = 30.0
 _AKSHARE_BOARD_RANKINGS_CALL_TIMEOUT = 8.0
+_AKSHARE_INDEX_SPOT_CALL_TIMEOUT = 15.0
 _AKSHARE_TIMEOUT_PROCESS_JOIN_GRACE = 1.0
 _AKSHARE_TIMEOUT_PROCESS_START_METHOD = "spawn"
 
@@ -2061,7 +2062,12 @@ class AkshareFetcher(BaseFetcher):
             self._enforce_rate_limit()
 
             # 使用 akshare 获取指数行情（新浪财经接口）
-            df = ak.stock_zh_index_spot_sina()
+            # 新浪接口偶发挂起且无自带超时，必须限时，超时后交由上层切换下一个数据源
+            df = _akshare_call_with_timeout(
+                ak.stock_zh_index_spot_sina,
+                timeout=_AKSHARE_INDEX_SPOT_CALL_TIMEOUT,
+                call_name="ak.stock_zh_index_spot_sina",
+            )
 
             results = []
             if df is not None and not df.empty:
